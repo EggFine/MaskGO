@@ -1,0 +1,34 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
+  pull_request:
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: ./.github/actions/setup-build
+      - name: Test MaskGO and shadow-ui, lint and assemble both variants
+        run: >-
+          ./gradlew -PshadowUiPath=vendor/shadow-ui
+          :app:testDebugUnitTest :shadow-ui:testDebugUnitTest :app:lintDebug
+          :app:assembleDebug :app:assembleRelease --stacktrace
+      - name: Check APK contents
+        run: python3 tools/check_apk.py app/build/outputs/apk/release/app-release-unsigned.apk

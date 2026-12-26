@@ -1,0 +1,4 @@
+-keep public class com.eggfine.maskgo.hook.MaskModule { public <init>(); public *; }
+-keep class * implements io.github.libxposed.api.XposedInterface$Hooker { *; }
+-keepclassmembers enum com.eggfine.maskgo.** { <fields>; }
+-dontwarn io.github.libxposed.annotation.**

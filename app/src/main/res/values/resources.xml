@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">MaskGO</string>
+    <string name="module_description">为选定应用单独设置地区、运营商、号码、位置、语言和时区。</string>
+    <color name="ocean">#072C36</color>
+    <style name="MaskTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowBackground">@color/ocean</item>
+        <item name="android:windowSplashScreenBackground">@color/ocean</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:colorAccent">#007A6A</item>
+    </style>
+</resources>

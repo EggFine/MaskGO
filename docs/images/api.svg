@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="129" height="20" role="img" aria-label="libxposed API 102">
+  <title>libxposed API 102</title>
+  <path fill="#10313c" d="M0 0h69v20H0z"/>
+  <path fill="#087787" d="M69 0h60v20H69z"/>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11">
+    <text x="34.5" y="14">libxposed</text>
+    <text x="99" y="14">API 102</text>
+  </g>
+</svg>

@@ -1,0 +1,44 @@
+name: 问题反馈 / Bug report
+description: 反馈规则、审计、兼容性或界面问题。Report a reproducible problem.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请隐藏真实号码、坐标、账号和设备标识，不要上传方案备份或完整日志。
+
+        Remove phone numbers, coordinates, account details and device identifiers. Do not attach profile backups or full logs.
+  - type: input
+    id: versions
+    attributes:
+      label: 版本 / Versions
+      description: 请注明 MaskGO、Android 和 LSPosed 版本。
+      placeholder: MaskGO Canary 0.2.0, Android 17, LSPosed 2.2.3
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: 相关功能 / Area
+      options:
+        - 方案与策略 / Profiles
+        - 规则 / Rules
+        - 访问审计 / Access history
+        - 框架连接与作用域 / Framework and scope
+        - 界面与其他 / Interface or other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤 / Steps to reproduce
+      description: 包括所选策略、最少的相关规则和重启目标应用后的表现。Include the policy, rules and what happened after restarting the app.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 预期与实际结果 / Expected and actual behavior
+    validations:
+      required: true

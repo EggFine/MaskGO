@@ -1,0 +1,19 @@
+name: 功能建议 / Feature request
+description: 分享想要解决的隐私管理问题。Suggest a change to MaskGO.
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: 使用场景 / Use case
+      description: 请用虚构数据举例。Use fictional data in examples.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望的行为 / Proposed behavior
+      description: 希望应用读到什么？希望如何配置？What should the app receive, and how would you configure it?
+    validations:
+      required: true
