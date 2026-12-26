@@ -9,6 +9,8 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.net.Uri
+import java.time.Instant
+import java.time.ZoneId
 import android.os.Bundle
 import android.os.Binder
 import android.os.Process
@@ -89,18 +91,46 @@ class AuditDatabase(context: Context) : SQLiteOpenHelper(context, "access.db", n
                 VALUES(?,?,?,?,?,?) ON CONFLICT(bucket,pkg,item,outcome)
                 DO UPDATE SET hits=hits+excluded.hits,last=MAX(last,excluded.last)""").use { insert ->
                 insert.bindString(2, pkg)
+                val width = counts.size / Rule.entries.size
                 for ((i, n) in counts.withIndex()) if (n > 0) {
                     val at = times[i].coerceAtMost(now)
                     if (at < AuditFormat.oldest(now)) continue
                     insert.bindLong(1, AuditFormat.start(at))
                     insert.bindLong(6, at)
-                    insert.bindString(3, AuditFormat.rule(i).name)
-                    insert.bindString(4, AuditFormat.outcome(i).name)
+                    insert.bindString(3, AuditFormat.rule(i, width).name)
+                    insert.bindString(4, AuditFormat.outcome(i, width).name)
                     insert.bindLong(5, n.toLong())
                     insert.execute()
                 }
             }
         }
+    }
+
+    /** Only fetch aggregated numbers for the dashboard, even with a full week of history. */
+    fun overview(now: Long = System.currentTimeMillis()): AuditOverview {
+        val db = writableDatabase
+        expire(db, now)
+        val zone = ZoneId.systemDefault()
+        val day = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+        val midnight = day.atStartOfDay(zone).toInstant().toEpochMilli()
+        val hourly = LongArray(24)
+        var refused = 0L
+        db.rawQuery("""SELECT bucket, SUM(hits), SUM(CASE WHEN outcome IN (?,?) THEN hits ELSE 0 END)
+            FROM activity WHERE last BETWEEN ? AND ? GROUP BY bucket""",
+            arrayOf(Outcome.BLOCKED.name, Outcome.DENIED.name, midnight.toString(), now.toString())).use { c ->
+            while (c.moveToNext()) {
+                val localHour = Instant.ofEpochMilli(maxOf(midnight, c.getLong(0))).atZone(zone).hour
+                hourly[localHour] += c.getLong(1)
+                refused += c.getLong(2)
+            }
+        }
+        val recent = buildList {
+            db.rawQuery("""SELECT pkg, MAX(last), SUM(hits) FROM activity WHERE last <= ?
+                GROUP BY pkg ORDER BY MAX(last) DESC LIMIT 4""", arrayOf(now.toString())).use { c ->
+                while (c.moveToNext()) add(RecentAccess(c.getString(0), c.getLong(1), c.getLong(2)))
+            }
+        }
+        return AuditOverview(hourly.toList(), refused, recent)
     }
 
     fun rows(): List<AuditRow> = buildList {

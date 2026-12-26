@@ -9,8 +9,8 @@ android {
         applicationId = "com.eggfine.maskgo"
         minSdk = 33
         targetSdk = 37
-        versionCode = 4
-        versionName = "Canary 0.2.1"
+        versionCode = 5
+        versionName = "Canary 0.3.0"
         testInstrumentationRunner = "com.eggfine.maskgo.test.MaskChecks"
     }
     compileSdk {
@@ -35,7 +35,7 @@ android {
     }
 }
 dependencies {
-    implementation("com.eggfine.shadow:shadow-ui:0.5.0")
+    implementation("com.eggfine.shadow:shadow-ui:0.6.0")
     implementation(platform("androidx.compose:compose-bom:2026.11.01"))
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")

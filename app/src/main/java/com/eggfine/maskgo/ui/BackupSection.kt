@@ -62,7 +62,7 @@ fun BackupSection(store: MaskApplication) {
     }
     ShadowSection("本地备份") {
         Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Note("文件包含明文号码、坐标和应用包名，请妥善保管。导入不会修改总开关和作用域。")
+            Note("文件包含策略模板、明文号码、坐标和应用包名，请妥善保管。导入不会修改总开关和作用域。")
             ShadowButtonGroup(listOf("导出方案", "导入方案"), onClick = {
                 if (it == 0) export.launch("MaskGO-${store.settings.revision}.json")
                 else importFile.launch(arrayOf("application/json", "text/plain"))
@@ -74,6 +74,6 @@ fun BackupSection(store: MaskApplication) {
             store.restore(backup)
             pending = null
             message("已导入方案")
-        }, "将用备份中的默认方案和 ${backup.apps.size} 个独立方案覆盖当前配置。未完成的修改将丢弃。")
+        }, "将用备份中的默认方案、${backup.apps.size} 个独立方案和 ${backup.templates.size} 个模板覆盖当前配置。未完成的修改将丢弃。")
     }
 }

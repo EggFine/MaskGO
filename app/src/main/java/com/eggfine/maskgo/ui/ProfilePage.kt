@@ -1,25 +1,20 @@
 package com.eggfine.maskgo.ui
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.eggfine.maskgo.*
 import com.eggfine.shadow.ui.*
-import com.eggfine.maskgo.R
 import java.util.Locale
 
 private fun flag(iso: String) = iso.uppercase(Locale.ROOT).map { Character.toChars(it.code + 0x1F1A5).concatToString() }.joinToString("")
@@ -30,7 +25,6 @@ fun ProfilePage(store: MaskApplication, go: (Int) -> Unit) {
     val focus = LocalFocusManager.current
     var regionSheet by rememberSaveable { mutableStateOf(false) }
     var citySheet by rememberSaveable { mutableStateOf(false) }
-    var privacySheet by rememberSaveable { mutableStateOf(false) }
     var advanced by rememberSaveable { mutableStateOf(false) }
     var undo by remember(store.selected) { mutableStateOf<Profile?>(null) }
     var preview by remember(store.selected) { mutableStateOf<Point?>(null) }
@@ -40,11 +34,6 @@ fun ProfilePage(store: MaskApplication, go: (Int) -> Unit) {
         store.edit(next)
     }
 
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Image(painterResource(R.drawable.orbit), null, Modifier.size(40.dp).background(Color(0xFF072C36), CircleShape))
-        ShadowText("MaskGO", Modifier.weight(1f), style = Shadow.type.display.copy(fontSize = 28.sp, fontWeight = FontWeight.Bold))
-        Status(store, go)
-    }
     Row(verticalAlignment = Alignment.CenterVertically) {
         TargetButton(store, go, Modifier.weight(1f))
         if (undo != null) ShadowIconButton("撤销替换", onClick = {
@@ -62,9 +51,6 @@ fun ProfilePage(store: MaskApplication, go: (Int) -> Unit) {
             }
         }
     }
-
-    PolicyCard(store) { privacySheet = true }
-    if (privacySheet) PolicySheet(store) { privacySheet = false }
 
     ShadowCard {
         Row(
@@ -106,7 +92,7 @@ fun ProfilePage(store: MaskApplication, go: (Int) -> Unit) {
                 ShadowText(city ?: "城市选点", style = Shadow.type.label, color = Shadow.colors.accent)
                 Glyph(Symbol.Down, size = 13.dp)
             }
-            Note(if (p.privacy.location == PositionMode.CUSTOM) "点按或拖动地图选点" else "当前策略不使用预设坐标")
+            Note(if (!p.privacy.auditOnly && p.privacy.location == PositionMode.CUSTOM && p.rules.any { it in Categories.position }) "点按或拖动地图选点" else "当前策略不使用预设坐标")
         }
     }
 
@@ -128,7 +114,7 @@ fun ProfilePage(store: MaskApplication, go: (Int) -> Unit) {
         }
         Row(Modifier.padding(start = 10.dp, end = 10.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Input(if (p.privacy.phone == PhoneMode.CUSTOM) "手机号码" else "预设号码（当前未使用）", p.phone, Modifier.weight(1f), KeyboardType.Phone, "留空返回空字符串") {
+            Input(if (!p.privacy.auditOnly && p.privacy.phone == PhoneMode.CUSTOM && p.rules.any { it in Categories.numbers }) "手机号码" else "预设号码（当前未使用）", p.phone, Modifier.weight(1f), KeyboardType.Phone, "留空返回空字符串") {
                 store.edit(p.copy(phone = it), true)
             }
             ShadowIconButton("重新生成号码", onClick = {
@@ -153,10 +139,6 @@ fun ProfilePage(store: MaskApplication, go: (Int) -> Unit) {
                 p.error()?.let { Note(it, Modifier.padding(horizontal = 6.dp), true) }
             }
         }
-    }
-    ShadowCard(onClick = { go(1) }) {
-        ShadowRow("替换规则", subtitle = "已选 ${p.enabledCount} / ${availableRules.size} 项",
-            leading = { Badge(Symbol.Tune) }, trailing = { Glyph(Symbol.Next, Shadow.colors.muted, 17.dp) })
     }
     Note(if (store.framework.status == Connection.SYNCED)
         "有效修改会自动同步。请强行停止并重新打开目标应用。" else

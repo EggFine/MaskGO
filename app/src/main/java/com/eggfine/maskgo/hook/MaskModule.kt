@@ -40,7 +40,7 @@ class MaskModule : XposedModule() {
             recorder?.observe(prefs)
             access = AccessPolicy(profile) { rule, outcome -> recorder?.add(rule, outcome) }
             val requests = plan(profile)
-            val boundaries = installBoundaries(profile, param.classLoader)
+            val boundaries = if (profile.privacy.auditOnly) emptyMap() else installBoundaries(profile, param.classLoader)
             val installed = requests.count { install(it, param.classLoader, source = boundaries[it.owner]) }
             val revision = (values[Settings.REVISION] as? String)?.toLongOrNull()
             report(Log.INFO, "installed=$installed/${requests.size} revision=$revision")
@@ -93,7 +93,7 @@ class MaskModule : XposedModule() {
             val type = Class.forName(binding.owner, false, loader)
             val method = type.getDeclaredMethod(binding.method, *binding.parameters.toTypedArray())
             val hasArguments = binding.parameters.isNotEmpty()
-            val mode = if (binding.rule?.let(profile.privacy::blocks) == true)
+            val mode = if (profile.privacy.auditOnly || binding.rule?.let(profile.privacy::blocks) == true)
                 XposedInterface.ExceptionMode.PASSTHROUGH else XposedInterface.ExceptionMode.DEFAULT
             hook(method).setId(binding.id)
                 .setExceptionMode(mode)

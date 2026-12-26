@@ -30,6 +30,7 @@ data class Profile(
         copy(rules = if (checked) rules + items else rules - items)
 
     fun error(): String? = when {
+        privacy.auditOnly && !privacy.audit -> "仅审计模式需要记录访问统计"
         !iso.matches(isoCode) -> "国家码应为两位小写字母"
         coordinate(lat, 90.0) == null -> "纬度应在 −90 到 90 之间"
         coordinate(lon, 180.0) == null -> "经度应在 −180 到 180 之间"
@@ -48,31 +49,31 @@ data class Profile(
     // Every string field excludes control characters. One record is one atomic preferences value.
     fun encode(): String {
         require(error() == null)
-        return listOf("3", iso, mcc, mnc, sim, network, zone, language, phone, lat, lon, accuracy,
-            rules.sortedBy { it.name }.joinToString(",") { it.name },
-            privacy.phone.name, privacy.location.name, privacy.operator.name,
-            privacy.grid.name, privacy.audit.toString()).joinToString("\t")
+        val data = strategy.encode()
+        // Unmodified protection profiles stay readable by 0.2.x.
+        val prefix = listOf(if (privacy.auditOnly) "4" else "3", iso, mcc, mnc, sim, network, zone,
+            language, phone, lat, lon, accuracy).joinToString("\t")
+        return prefix + "\t" + if (privacy.auditOnly) data else data.substringBeforeLast('\t')
     }
 
     companion object {
         fun decode(raw: String?): Profile? {
             if (raw == null || raw.length > 2048) return null
             val v = raw.split('\t')
-            val privacy = when (v[0]) {
-                "1", "2" -> if (v.size == 13) Privacy() else return null
-                "3" -> if (v.size == 18) runCatching {
-                    Privacy(PhoneMode.valueOf(v[13]), PositionMode.valueOf(v[14]), OperatorMode.valueOf(v[15]),
-                        Grid.valueOf(v[16]), v[17].toBooleanStrict())
-                }.getOrNull() ?: return null else return null
-                else -> return null
-            }
-            val enabled = if (v[12].isEmpty()) emptySet() else v[12].split(',').mapTo(mutableSetOf()) { id ->
-                Rule.entries.firstOrNull { it.name == id } ?: return null
-            }
-            // A v1 record only knew 26 options. Preserve every explicit old choice.
-            // The next save uses v3 so disabled extensions stay disabled across restarts.
-            val selected = if (v[0] == "1") enabled + Rule.extensions else enabled
-            return Profile(v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], v[10], v[11], selected, privacy)
+            val strategy = when (v[0]) {
+                "1", "2" -> {
+                    if (v.size != 13) return null
+                    val ids = if (v[12].isEmpty()) emptySet() else v[12].split(',').mapTo(mutableSetOf()) { id ->
+                        Rule.entries.firstOrNull { it.name == id } ?: return null
+                    }
+                    // Only v1 predates the 15 additional rules.
+                    Strategy(if (v[0] == "1") ids + Rule.extensions else ids, Privacy())
+                }
+                "3" -> Strategy.decode((v.drop(12) + "false").joinToString("\t"))
+                "4" -> Strategy.decode(v.drop(12).joinToString("\t"))
+                else -> null
+            } ?: return null
+            return Profile(v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], v[10], v[11], strategy.rules, strategy.privacy)
                 .takeIf { it.error() == null }
         }
     }
@@ -92,6 +93,7 @@ object Targets {
 data class Settings(
     val global: Profile, val apps: Map<String, Profile> = emptyMap(),
     val enabled: Boolean = true, val revision: Long = 1,
+    val templates: Map<String, Strategy> = emptyMap(),
 ) {
     fun profile(pkg: String?): Profile = apps[pkg] ?: global
     fun change(pkg: String?, profile: Profile): Settings {
@@ -100,17 +102,19 @@ data class Settings(
         return copy(apps = apps + (pkg to profile))
     }
 
-    fun values(): Map<String, String> = buildMap {
+    fun values(includeTemplates: Boolean = true): Map<String, String> = buildMap {
         put(DEFAULT, global.encode())
         put(ENABLED, enabled.toString())
         put(REVISION, revision.toString())
         for ((pkg, p) in apps) put(PREFIX + pkg, p.encode())
+        if (includeTemplates) for ((name, strategy) in templates) put(TEMPLATE + name, strategy.encode())
     }
 
     companion object {
         const val GROUP = "maskgo_v1"
         private const val DEFAULT = "default"
         private const val PREFIX = "app."
+        const val TEMPLATE = "template."
         private const val ENABLED = "enabled"
         const val REVISION = "revision"
 
@@ -127,13 +131,20 @@ data class Settings(
             val enabled = (values[ENABLED] as? String)?.toBooleanStrictOrNull() ?: return null
             val version = (values[REVISION] as? String)?.toLongOrNull()?.takeIf { it in 1 until Long.MAX_VALUE } ?: return null
             val apps = mutableMapOf<String, Profile>()
+            val templates = mutableMapOf<String, Strategy>()
             for ((key, value) in values) {
+                if (key.startsWith(TEMPLATE)) {
+                    val name = key.removePrefix(TEMPLATE)
+                    if (!Strategy.validName(name) || templates.size >= Strategy.MAX_TEMPLATES) return null
+                    templates[name] = Strategy.decode(value as? String) ?: return null
+                    continue
+                }
                 if (!key.startsWith(PREFIX)) continue
                 val pkg = key.removePrefix(PREFIX)
                 if (!Targets.allowed(pkg)) return null
                 apps[pkg] = Profile.decode(value as? String) ?: return null
             }
-            return Settings(global, apps, enabled, version)
+            return Settings(global, apps, enabled, version, templates)
         }
     }
 }

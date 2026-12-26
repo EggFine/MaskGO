@@ -16,6 +16,8 @@ internal class AccessPolicy(private val p: Profile, private val record: (Rule, O
         if (rule !in p.rules || (rule.group == Group.POSITION && rawLocation.active)) return original()
         var outcome = outcomes[rule.ordinal]
         try {
+            // Audit-only never calls a replacement or inspects the returned value.
+            if (policy.auditOnly) return original()
             if (policy.blocks(rule)) throw SecurityException("Access denied by the selected privacy policy")
             return when (rule) {
                 Rule.LINE, Rule.SUB_PHONE, Rule.NUMBER -> {

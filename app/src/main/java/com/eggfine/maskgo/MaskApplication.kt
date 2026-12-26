@@ -101,7 +101,7 @@ class MaskApplication : Application(), XposedServiceHelper.OnServiceListener {
         }
         val prefs = client.getRemotePreferences(Settings.GROUP)
         val restored = if (restore) Settings.read(prefs.all) else null
-        val merged = (restored ?: snapshot).values() + (AUDIT_KEY to session) +
+        val merged = (restored ?: snapshot).values(includeTemplates = false) + (AUDIT_KEY to session) +
             (AUDIT_PING to android.os.SystemClock.elapsedRealtimeNanos().toString())
         val ok = prefs.replace(merged, blocking = true)
         val packages = runCatching { client.scope.filter(Targets::allowed).distinct().sorted() }.getOrNull()
@@ -166,6 +166,7 @@ class MaskApplication : Application(), XposedServiceHelper.OnServiceListener {
 
     private fun save(next: Settings, typing: Boolean = false) {
         if (next == settings) return
+        undo = null
         val updated = next.copy(revision = settings.revision + 1)
         local.replace(updated.values())
         settings = updated
@@ -189,15 +190,53 @@ class MaskApplication : Application(), XposedServiceHelper.OnServiceListener {
             drafts = drafts + (selected to p)
             // Switches remain independent of an unfinished numeric or text field.
             val valid = settings.profile(selected)
-            if (p.rules != valid.rules) save(settings.change(selected, valid.copy(rules = p.rules)))
+            if (p.strategy != valid.strategy) save(settings.change(selected, p.strategy.applyTo(valid)))
         }
     }
 
     fun discard() { drafts = drafts - selected }
+    private data class Undo(
+        val message: String, val before: Settings, val target: String?, val drafts: Map<String?, Profile>,
+    )
+    private var undo by mutableStateOf<Undo?>(null)
+    val undoMessage get() = undo?.message
+
+    private fun replaceWithUndo(next: Settings, message: String, after: () -> Unit = {}) {
+        if (next == settings) return
+        val previous = Undo(message, settings, selected, drafts)
+        save(next)
+        after()
+        undo = previous
+    }
+
+    fun undoLast() {
+        val previous = undo ?: return
+        save(previous.before)
+        drafts = previous.drafts
+        choose(previous.target)
+    }
+
     fun restore(backup: Settings) {
-        drafts = emptyMap()
-        choose(null)
-        save(backup.copy(revision = settings.revision, enabled = settings.enabled))
+        replaceWithUndo(backup.copy(revision = settings.revision, enabled = settings.enabled), "已导入备份") {
+            drafts = emptyMap()
+            choose(null)
+        }
+    }
+
+    fun applyStrategy(targets: Set<String?>, name: String, strategy: Strategy) {
+        val message = if (targets.size == 1) "已应用$name" else "已为 ${targets.size} 个应用设置$name"
+        replaceWithUndo(settings.applyStrategy(targets, strategy), message) {
+            drafts = drafts.mapValues { (pkg, p) -> if (pkg in targets) strategy.applyTo(p) else p }
+        }
+    }
+
+    fun saveTemplate(name: String) {
+        if (!Strategy.validName(name) || name in settings.templates || settings.templates.size >= Strategy.MAX_TEMPLATES) return
+        replaceWithUndo(settings.copy(templates = settings.templates + (name to profile.strategy)), "已保存模板 $name")
+    }
+
+    fun deleteTemplate(name: String) {
+        replaceWithUndo(settings.copy(templates = settings.templates - name), "已删除模板 $name")
     }
     fun enable(value: Boolean) = save(settings.copy(enabled = value))
     fun choose(pkg: String?) {
@@ -205,10 +244,12 @@ class MaskApplication : Application(), XposedServiceHelper.OnServiceListener {
         selected = pkg
         display.edit { putString("target", pkg) }
     }
-    fun remove(pkg: String) {
-        if (selected == pkg) choose(null)
-        drafts = drafts - pkg
-        save(settings.copy(apps = settings.apps - pkg))
+    fun reset(targets: Set<String>) {
+        val changed = targets.intersect(settings.apps.keys)
+        replaceWithUndo(settings.copy(apps = settings.apps - changed), "${changed.size} 个应用已恢复默认方案") {
+            if (selected in changed) choose(null)
+            drafts = drafts - changed
+        }
     }
     fun theme(index: Int) {
         appearance = index

@@ -23,14 +23,10 @@ fun RulePage(store: MaskApplication, go: (Int) -> Unit) {
     val p = store.profile
     val search = rememberTextFieldState()
     val query = search.text.toString().trim()
-    var filter by rememberSaveable { mutableIntStateOf(0) }
-    val extensions = availableRules.count { it.extension }
     val filtered = availableRules.filter {
-        (filter == 0 || it.extension == (filter == 2)) &&
         "${it.title} ${it.api} ${it.group.title} ${it.group.api}".contains(query, true)
     }
     val matched = filtered.toSet()
-    ShadowPageHeader("替换规则", actions = { Status(store, go) })
     ShadowCard {
         Column(Modifier.padding(start = 15.dp, end = 15.dp, bottom = 15.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -43,14 +39,12 @@ fun RulePage(store: MaskApplication, go: (Int) -> Unit) {
                         .background(if (rule in p.rules) Shadow.colors.accent else Shadow.colors.track))
                 }
             }
-            Spacer(Modifier.height(15.dp))
-            ShadowSegments(listOf("全部 ${availableRules.size}", "基础 ${availableRules.size - extensions}", "新增 $extensions"),
-                selectedIndex = filter, onSelected = { filter = it })
+            if (p.privacy.auditOnly) Note("仅审计已选接口，保留原始结果。", Modifier.padding(top = 12.dp))
         }
     }
     ShadowSearchField(search, "搜索规则、方法或属性名", "清空")
     if (matched.isNotEmpty()) {
-        val range = if (query.isNotEmpty()) "匹配项" else listOf("全部", "基础项", "新增项")[filter]
+        val range = if (query.isNotEmpty()) "匹配项" else "全部"
         ShadowButtonGroup(
             labels = listOf("关闭$range", "开启$range"),
             onClick = { store.edit(store.profile.toggle(matched, it == 1)) },
@@ -60,7 +54,7 @@ fun RulePage(store: MaskApplication, go: (Int) -> Unit) {
     Group.entries.forEach { group ->
         val hits = filtered.filter { it.group == group }
         if (hits.isNotEmpty()) key(group) {
-            var expanded by rememberSaveable(filter) { mutableStateOf(filter == 2) }
+            var expanded by rememberSaveable { mutableStateOf(false) }
             val active = hits.count { it in p.rules }
             val icon = when (group) {
                 Group.PHONE -> Symbol.Phone
@@ -80,9 +74,9 @@ fun RulePage(store: MaskApplication, go: (Int) -> Unit) {
                     ) {
                         Column {
                             ShadowDivider()
-                            ShadowSwitchRow(if (filter == 0) "整组启用" else "启用本组所示规则", active == hits.size,
+                            ShadowSwitchRow("整组启用", active == hits.size,
                                 { store.edit(store.profile.toggle(hits.toSet(), it)) }, subtitle = group.api)
-                            if (group == Group.POSITION) {
+                            if (group == Group.POSITION && !p.privacy.auditOnly) {
                                 Note("系统允许并提供位置后，最后位置规则才按方案处理。单独读取坐标和精度由对应开关控制。",
                                     Modifier.padding(horizontal = 18.dp, vertical = 6.dp))
                             }

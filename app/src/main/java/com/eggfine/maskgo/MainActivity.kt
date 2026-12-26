@@ -62,49 +62,89 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private enum class Detail { ABOUT, PROFILE, RULES }
+
 @Composable
 private fun MaskScreen(store: MaskApplication) {
     var current by rememberSaveable { mutableIntStateOf(0) }
-    var about by rememberSaveable { mutableStateOf(false) }
+    var detail by rememberSaveable { mutableStateOf(Detail.ABOUT) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    var auditRequest by rememberSaveable { mutableStateOf<String?>(null) }
     val focus = LocalFocusManager.current
     val state = rememberSaveableStateHolder()
-    val go: (Int) -> Unit = { focus.clearFocus(); current = it }
-    BackHandler(about || current != 0) {
-        if (about) about = false else go(0)
+    val go: (Int) -> Unit = {
+        focus.clearFocus()
+        expanded = false
+        current = it
     }
-    val icons = listOf(Symbol.Globe, Symbol.Tune, Symbol.Apps, Symbol.Pulse, Symbol.Settings)
-    Box(Modifier.fillMaxSize().background(Shadow.colors.canvas).safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
-        ShadowTransition(
-            showDetail = about,
-            modifier = Modifier.widthIn(max = 620.dp),
-            main = {
-                ShadowNavigation(
-                    labels = listOf("方案", "规则", "应用", "审计", "设置"), selectedIndex = current,
-                    onSelected = go,
-                    icon = { index, active ->
-                        Glyph(icons[index], if (active) Shadow.colors.accent else Shadow.colors.muted, 23.dp)
-                    },
-                ) { bottom ->
-                    ShadowPage(current) { page ->
-                        state.SaveableStateProvider(page) {
-                            Column(
-                                Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                                    .padding(horizontal = ShadowDimensions.pageInset).padding(top = 10.dp, bottom = bottom + 24.dp),
-                                verticalArrangement = Arrangement.spacedBy(14.dp),
-                            ) {
-                                when (page) {
-                                    0 -> ProfilePage(store, go)
-                                    1 -> RulePage(store, go)
-                                    2 -> AppPage(store, go)
-                                    3 -> AuditPage(store, go)
-                                    else -> SettingsPage(store, go) { focus.clearFocus(); about = true }
+    val history: (String) -> Unit = {
+        auditRequest = it
+        go(3)
+    }
+    fun open(page: Detail) {
+        focus.clearFocus()
+        detail = page
+        expanded = true
+    }
+    fun back() {
+        focus.clearFocus()
+        expanded = false
+    }
+    BackHandler(expanded || current != 0) {
+        if (expanded) back() else go(0)
+    }
+    val icons = listOf(Symbol.Home, Symbol.Apps, Symbol.Tune, Symbol.Pulse, Symbol.Settings)
+    CompositionLocalProvider(LocalApps provides rememberAppCatalog(store)) {
+        Box(Modifier.fillMaxSize().background(Shadow.colors.canvas).safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
+            ShadowTransition(
+                showDetail = expanded,
+                modifier = Modifier.widthIn(max = 620.dp),
+                main = {
+                    ShadowNavigation(
+                        labels = listOf("首页", "应用", "策略", "审计", "设置"), selectedIndex = current,
+                        onSelected = go,
+                        icon = { index, active ->
+                            Glyph(icons[index], if (active) Shadow.colors.accent else Shadow.colors.muted, 23.dp)
+                        },
+                    ) { bottom ->
+                        ShadowPage(current) { page ->
+                            state.SaveableStateProvider(page) {
+                                if (page == 1) {
+                                    AppPage(store, bottom, go, history)
+                                } else {
+                                    Column(
+                                        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                                            .padding(horizontal = ShadowDimensions.pageInset).padding(top = 10.dp, bottom = bottom + 24.dp),
+                                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                                    ) {
+                                        when (page) {
+                                            0 -> HomePage(store, go, history)
+                                            2 -> PolicyPage(store, go, { open(Detail.PROFILE) }, { open(Detail.RULES) })
+                                            3 -> AuditPage(store, go, auditRequest) { auditRequest = null }
+                                            else -> SettingsPage(store, go) { open(Detail.ABOUT) }
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
-                }
-            },
-            detail = { AboutPage { about = false } },
-        )
+                },
+                detail = {
+                    if (detail == Detail.ABOUT) AboutPage(::back)
+                    else Column(
+                        Modifier.fillMaxSize().padding(horizontal = ShadowDimensions.pageInset).padding(top = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        ShadowPageHeader(if (detail == Detail.RULES) "高级规则" else "地区与预设资料",
+                            navigation = { ShadowIconButton("返回策略", ::back) { Glyph(Symbol.Back) } },
+                            actions = { Status(store, go) })
+                        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 32.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            if (detail == Detail.RULES) RulePage(store, go) else ProfilePage(store, go)
+                        }
+                    }
+                },
+            )
+        }
     }
 }

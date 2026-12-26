@@ -24,6 +24,8 @@ import com.eggfine.shadow.ui.*
 import com.eggfine.shadow.ui.Shadow
 
 enum class Symbol(val path: String) {
+    Home("M3 10 L12 3 L21 10 V20 Q21 21 20 21 H15 V14 H9 V21 H4 Q3 21 3 20 Z"),
+    Sort("M4 5 H20 M4 12 H15 M4 19 H10"),
     Globe("M22 12 A10 10 0 1 1 2 12 A10 10 0 1 1 22 12 M2 12 H22 M12 2 C6 7 6 17 12 22 C18 17 18 7 12 2"),
     Apps("M3 5 Q3 3 5 3 H8 Q10 3 10 5 V8 Q10 10 8 10 H5 Q3 10 3 8 Z M14 5 Q14 3 16 3 H19 Q21 3 21 5 V8 Q21 10 19 10 H16 Q14 10 14 8 Z M3 16 Q3 14 5 14 H8 Q10 14 10 16 V19 Q10 21 8 21 H5 Q3 21 3 19 Z M14 17.5 H21 M17.5 14 V21"),
     Tune("M3 7 H7 M13 7 H21 M3 17 H12 M18 17 H21 M13 7 A3 3 0 1 1 7 7 A3 3 0 1 1 13 7 M18 17 A3 3 0 1 1 12 17 A3 3 0 1 1 18 17"),
@@ -118,11 +120,11 @@ fun RefreshButton(store: MaskApplication, description: String) {
 @Composable
 fun TargetButton(store: MaskApplication, go: (Int) -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier.shadowAction { go(2) }.heightIn(min = 48.dp).padding(horizontal = 3.dp),
+        modifier.shadowAction { go(1) }.heightIn(min = 48.dp).padding(horizontal = 3.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp),
     ) {
         Glyph(Symbol.Layers, size = 18.dp)
-        ShadowText(store.selected ?: "默认方案", Modifier.weight(1f, false), style = Shadow.type.label, maxLines = 1)
+        ShadowText(store.selected?.let { appName(it) } ?: "默认方案", Modifier.weight(1f, false), style = Shadow.type.label, maxLines = 1)
         Glyph(Symbol.Down, Shadow.colors.muted, 14.dp)
     }
 }

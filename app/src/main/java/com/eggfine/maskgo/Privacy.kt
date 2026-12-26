@@ -33,10 +33,11 @@ data class Privacy(
     val operator: OperatorMode = OperatorMode.CUSTOM,
     val grid: Grid = Grid.DISTRICT,
     val audit: Boolean = true,
+    val auditOnly: Boolean = false,
 ) {
     val blanksOperator get() = operator == OperatorMode.EMPTY
 
-    fun blocks(rule: Rule) = when (rule) {
+    fun blocks(rule: Rule) = !auditOnly && when (rule) {
         Rule.LINE, Rule.SUB_PHONE -> phone == PhoneMode.DENY
         Rule.LAST -> location == PositionMode.DENY
         else -> false
@@ -45,7 +46,7 @@ data class Privacy(
 
 enum class Outcome(val title: String) {
     REPLACED("已替换"), EMPTY("空值"), BLOCKED("策略拒绝"), COARSE("降低精度"),
-    DENIED("系统拒绝"), MISSING("原值为空"), FAILED("调用异常"),
+    DENIED("系统拒绝"), MISSING("原值为空"), FAILED("调用异常"), OBSERVED("仅审计"),
 }
 
 fun propertyRule(name: String): Rule? = when (name) {
@@ -58,6 +59,7 @@ fun propertyRule(name: String): Rule? = when (name) {
 }
 
 fun Privacy.outcome(rule: Rule): Outcome = when {
+    auditOnly -> Outcome.OBSERVED
     blocks(rule) -> Outcome.BLOCKED
     rule == Rule.LINE || rule == Rule.NUMBER || rule == Rule.SUB_PHONE ->
         if (phone != PhoneMode.CUSTOM) Outcome.EMPTY else Outcome.REPLACED

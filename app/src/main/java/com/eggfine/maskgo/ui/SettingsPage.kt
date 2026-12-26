@@ -22,7 +22,7 @@ fun SettingsPage(store: MaskApplication, go: (Int) -> Unit, onAbout: () -> Unit)
     }
     ShadowPageHeader("设置", actions = { ShadowChip("关于 MaskGO", emphasized = true, onClick = onAbout) })
     ShadowCard {
-        ShadowSwitchRow("启用隐私保护", store.settings.enabled, store::enable,
+        ShadowSwitchRow("启用策略与审计", store.settings.enabled, store::enable,
             subtitle = "全局控制默认方案和所有独立方案", leading = { Badge(Symbol.Tune) })
         ShadowDivider()
         ShadowRow(framework.name ?: "LSPosed", subtitle = status, trailing = {
@@ -30,7 +30,7 @@ fun SettingsPage(store: MaskApplication, go: (Int) -> Unit, onAbout: () -> Unit)
         })
         ShadowDivider()
         ShadowRow("应用作用域", subtitle = framework.packages?.let { "可用应用 ${it.size} 个" } ?: "连接后可查看",
-            onClick = { go(2) }, trailing = { Glyph(Symbol.Next, Shadow.colors.muted, 17.dp) })
+            onClick = { go(1) }, trailing = { Glyph(Symbol.Next, Shadow.colors.muted, 17.dp) })
         ShadowDivider()
         val time = if (store.savedAt > 0L)
             SimpleDateFormat("MM-dd HH:mm:ss", Locale.ROOT).format(Date(store.savedAt)) else "初始方案"
@@ -42,8 +42,9 @@ fun SettingsPage(store: MaskApplication, go: (Int) -> Unit, onAbout: () -> Unit)
         ShadowAppearancePicker("跟随系统", "浅色", "深色", store.appearance, store::theme, Modifier.padding(10.dp))
     }
     BackupSection(store)
+    UndoNotice(store)
     ShadowSection("使用说明") {
-        ShadowRow("应用与撤销", subtitle = "打开或暂停替换、修改方案后，都需要重启目标应用。也可在 LSPosed 中移除作用域后重启目标应用。")
+        ShadowRow("应用与撤销", subtitle = "打开或暂停策略、修改方案后，都需要重启目标应用。也可在 LSPosed 中移除作用域后重启目标应用。")
         ShadowDivider()
         ShadowRow("权限与策略", subtitle = "Android 拒绝的读取仍会被拒绝。禁止读取可能影响依赖相关权限的应用，建议先使用返回空值。")
         ShadowDivider()

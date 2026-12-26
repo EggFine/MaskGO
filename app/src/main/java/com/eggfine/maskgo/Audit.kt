@@ -11,13 +11,21 @@ const val AUDIT_LIMIT = 1_000_000
 data class AuditRow(val pkg: String, val rule: Rule, val outcome: Outcome, val count: Long, val last: Long, val hour: Long)
 
 object AuditFormat {
+    // Processes started before the upgrade may still submit the 0.2.x layout.
+    private val legacyWidth = Outcome.OBSERVED.ordinal
+    private val legacySize = legacyWidth * Rule.entries.size
     val size = Rule.entries.size * Outcome.entries.size
     fun index(rule: Rule, outcome: Outcome) = rule.ordinal * Outcome.entries.size + outcome.ordinal
-    fun rule(index: Int) = Rule.entries[index / Outcome.entries.size]
-    fun outcome(index: Int) = Outcome.entries[index % Outcome.entries.size]
-    fun valid(counts: IntArray) = counts.size == size && counts.all { it in 0..AUDIT_LIMIT } && counts.any { it > 0 }
+    fun rule(index: Int, width: Int = Outcome.entries.size) = Rule.entries[index / width]
+    fun outcome(index: Int, width: Int = Outcome.entries.size) = Outcome.entries[index % width]
+    fun valid(counts: IntArray) = (counts.size == size || counts.size == legacySize) && counts.all { it in 0..AUDIT_LIMIT } && counts.any { it > 0 }
     fun start(now: Long) = now / AUDIT_HOUR * AUDIT_HOUR
     fun oldest(now: Long) = start(now) - (24 * AUDIT_DAYS - 1) * AUDIT_HOUR
+}
+
+data class RecentAccess(val pkg: String, val last: Long, val count: Long)
+data class AuditOverview(val hourly: List<Long>, val refused: Long, val recent: List<RecentAccess>) {
+    val total = hourly.sum()
 }
 
 data class AuditSummary(val rows: List<AuditRow>) {

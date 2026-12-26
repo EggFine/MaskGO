@@ -2,15 +2,22 @@ package com.eggfine.maskgo.ui
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import java.text.Collator
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import com.eggfine.maskgo.*
 import com.eggfine.shadow.ui.*
 
-private fun Framework.description(pkg: String): String {
+internal fun Framework.description(pkg: String): String {
     if (packages == null) return "作用域未知"
     if (pkg !in packages) return "未加入作用域"
     val state = processes[pkg] ?: processes.entries.firstOrNull { it.key.startsWith("$pkg:") }?.value
@@ -23,76 +30,180 @@ private fun Framework.description(pkg: String): String {
     }
 }
 
+
 @Composable
-fun AppPage(store: MaskApplication, go: (Int) -> Unit) {
-    var adding by rememberSaveable { mutableStateOf(false) }
-    var removing by rememberSaveable { mutableStateOf<String?>(null) }
-    val search = rememberTextFieldState()
+fun AppPage(store: MaskApplication, bottom: Dp, go: (Int) -> Unit, history: (String) -> Unit) {
+    val apps = LocalApps.current
+    val settings = store.settings
     val framework = store.framework
-    val all = (store.settings.apps.keys + framework.packages.orEmpty()).distinct()
-    val targets = all.filter { it.contains(search.text.toString().trim(), true) }
-    val select: (String?) -> Unit = {
-        store.choose(it)
-        go(0)
-    }
-    ShadowPageHeader("应用方案", actions = {
-        RefreshButton(store, "刷新作用域")
-        ShadowIconButton("添加独立方案", { adding = true }) { Glyph(Symbol.Plus) }
-    })
-    ShadowCard(onClick = { select(null) }) {
-        ShadowRow("默认方案", subtitle = "作用域内未单独配置的应用共用",
-            leading = { Badge(Symbol.Layers) },
-            trailing = { Glyph(if (store.selected == null) Symbol.Check else Symbol.Next) })
-    }
-    if (all.isNotEmpty()) ShadowSearchField(search, "搜索应用包名", "清空")
-    ShadowSection("应用列表（${store.settings.apps.size} 个独立方案）") {
-        if (targets.isEmpty()) {
-            ShadowRow(if (all.isEmpty()) "暂无应用" else "没有匹配的应用",
-                subtitle = if (all.isEmpty()) "在 LSPosed 中勾选目标应用后刷新，或先用包名创建方案。" else null,
-                leading = { Badge(Symbol.Apps) })
+    val scope = framework.packages.orEmpty().toSet()
+    val search = rememberTextFieldState()
+    val term = search.text.toString().trim()
+    val list = rememberLazyListState()
+    var filter by rememberSaveable { mutableIntStateOf(0) }
+    var sort by rememberSaveable { mutableIntStateOf(0) }
+    var sorting by rememberSaveable { mutableStateOf(false) }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var detail by rememberSaveable { mutableStateOf<String?>(null) }
+    var multi by rememberSaveable { mutableStateOf(false) }
+    var selected by rememberSaveable { mutableStateOf(arrayListOf<String>()) }
+    var picking by rememberSaveable { mutableStateOf(false) }
+    var resetting by rememberSaveable { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
+    val targets = remember(apps, scope, settings.apps.keys, term, filter, sort) {
+        val all = when (filter) {
+            1 -> scope
+            2 -> settings.apps.keys
+            else -> scope + settings.apps.keys + apps.names.keys
         }
-        targets.forEachIndexed { index, pkg ->
-            if (index != 0) ShadowDivider()
-            val own = store.settings.apps[pkg]
-            val summary = if (own != null) "${own.region?.name ?: own.iso}，${own.privacy.location.title}，${own.privacy.phone.title}" else "使用默认方案"
-            ShadowRow(pkg, subtitle = "$summary\n${framework.description(pkg)}", onClick = { select(pkg) },
-                leading = if (store.selected == pkg) ({ Glyph(Symbol.Check) }) else null,
-                trailing = {
-                    if (own == null) Glyph(Symbol.Plus)
-                    else ShadowIconButton("删除 $pkg 的独立方案", { removing = pkg }) { Glyph(Symbol.Trash, Shadow.colors.muted, 18.dp) }
+        val collator = Collator.getInstance()
+        val byName = compareBy<String, String>(collator) { apps.label(it) }.thenBy { it }
+        val order = when (sort) {
+            1 -> byName
+            2 -> naturalOrder()
+            else -> compareByDescending<String> { it in scope }
+                .thenByDescending { it in settings.apps }.then(byName)
+        }
+        all.filter { apps.matches(it, term) }.sortedWith(order)
+    }
+    val picked = selected.toSet()
+    val recipients = if (multi) picked else setOfNotNull(detail)
+    val removable = recipients.intersect(settings.apps.keys)
+    fun finish() {
+        detail = null
+        picking = false
+        resetting = false
+        multi = false
+        selected = arrayListOf()
+    }
+    fun edit(pkg: String?) {
+        focus.clearFocus()
+        finish()
+        store.choose(pkg)
+        go(2)
+    }
+    BackHandler(multi && !picking && !resetting) { finish() }
+    LaunchedEffect(term, filter, sort) {
+        if (list.firstVisibleItemIndex > 0) list.scrollToItem(0)
+    }
+    Column(Modifier.fillMaxSize().padding(horizontal = ShadowDimensions.pageInset).padding(top = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        ShadowPageHeader(if (multi) "已选 ${picked.size} 个" else "应用", actions = {
+            if (!multi) {
+                RefreshButton(store, "刷新作用域")
+                ShadowIconButton("输入应用包名", { adding = true }) { Glyph(Symbol.Plus) }
+            }
+            ShadowChip(if (multi) "取消" else "多选", emphasized = true, onClick = {
+                focus.clearFocus()
+                if (multi) finish() else multi = true
+            })
+        })
+        ShadowSearchField(search, "搜索应用名称或包名", "清空")
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            ShadowSegments(listOf("全部", "作用域", "独立方案"), filter, { filter = it }, Modifier.weight(1f))
+            ShadowIconButton("应用排序", { sorting = true }) { Glyph(Symbol.Sort) }
+        }
+        if (multi) {
+            val allSelected = targets.isNotEmpty() && picked.containsAll(targets)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                ShadowChip(if (allSelected) "取消全选" else "全选列表", onClick = {
+                    selected = ArrayList(if (allSelected) picked - targets.toSet() else picked + targets)
                 })
+                ShadowButton("恢复默认", Modifier.weight(1f), enabled = removable.isNotEmpty()) { resetting = true }
+                ShadowButton("套用模板", Modifier.weight(1f), primary = true, enabled = picked.isNotEmpty()) { picking = true }
+            }
         }
-        ShadowDivider()
-        ShadowButton("输入应用包名", Modifier.fillMaxWidth().padding(10.dp), primary = all.isEmpty()) { adding = true }
-    }
-    Note("点选应用会复制一份默认方案，之后可独立编辑地区和全部规则。删除独立方案后恢复使用默认方案。",
-        Modifier.padding(horizontal = 5.dp))
-    ShadowCard {
-        ShadowRow("作用域由 LSPosed 管理", subtitle = "在这里添加方案不会扩大作用域。请勿让两个同类模块同时作用于同一应用。",
-            leading = { Badge(Symbol.Tune) })
-    }
-    if (adding) {
-        var pkg by rememberSaveable { mutableStateOf("") }
-        val focus = LocalFocusManager.current
-        ShadowSheet("独立方案", "关闭", { adding = false }) {
-            Column(Modifier.padding(horizontal = 16.dp).imePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Input("应用包名", pkg, hint = "com.example.app") { pkg = it.trim() }
-                val valid = Targets.allowed(pkg)
-                if (!valid && pkg.isNotEmpty()) Note("请输入完整包名。系统关键进程和模块自身不可用。", warn = true)
-                else Note("方案只在 LSPosed 已授权的目标应用中生效。")
-                ShadowButton(if (pkg in store.settings.apps) "打开方案" else "复制默认方案并编辑",
-                    Modifier.fillMaxWidth(), primary = true, enabled = valid) {
-                    focus.clearFocus()
-                    adding = false
-                    select(pkg)
+        LazyColumn(Modifier.weight(1f), state = list, contentPadding = PaddingValues(bottom = bottom + 24.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            if (!multi) {
+                item("undo") { UndoNotice(store) }
+                item("default") {
+                    ShadowCard(onClick = { edit(null) }, emphasized = true) {
+                        ShadowRow("默认方案", subtitle = "${settings.templateName(settings.global)}，未独立配置时使用",
+                            leading = { Badge(Symbol.Layers) }, trailing = { Glyph(Symbol.Next, Shadow.colors.muted, 17.dp) })
+                    }
+                }
+            }
+            item("scope") {
+                val scopeInfo = if (framework.packages == null) "作用域未知" else "作用域 ${scope.size} 个"
+                Note("${targets.size} 个结果，$scopeInfo。作用域由 LSPosed 管理。", Modifier.padding(5.dp))
+            }
+            if (targets.isEmpty()) item("no-apps") {
+                val info = when {
+                    !apps.loaded -> "正在读取应用列表"
+                    term.isNotEmpty() -> "请检查名称、包名或筛选条件。"
+                    filter == 1 -> "在 LSPosed 中勾选目标应用后刷新列表。"
+                    filter == 2 -> "在全部应用中选择应用，即可为它设置独立方案。"
+                    else -> "可以输入包名手动配置。"
+                }
+                ShadowEmptyState("暂无匹配应用", info, artwork = { Badge(Symbol.Apps) })
+            }
+            items(targets, key = { it }) { pkg ->
+                val own = settings.apps[pkg]
+                val title = apps.label(pkg)
+                val policy = if (own == null) "跟随默认" else settings.templateName(own)
+                val status = "$policy，${framework.description(pkg)}"
+                val caption = if (title == pkg) status else "$pkg\n$status"
+                ShadowCard(emphasized = if (multi) pkg in picked else store.selected == pkg) {
+                    if (multi) {
+                        ShadowCheckboxRow(title, pkg in picked, { checked ->
+                            selected = ArrayList(if (checked) picked + pkg else picked - pkg)
+                        }, subtitle = caption, leading = { AppIcon(pkg) })
+                    } else {
+                        ShadowRow(title, subtitle = caption, onClick = {
+                            focus.clearFocus()
+                            detail = pkg
+                        }, leading = { AppIcon(pkg) }, trailing = {
+                            Glyph(if (store.selected == pkg) Symbol.Check else Symbol.Next, size = 17.dp)
+                        })
+                    }
                 }
             }
         }
     }
-    removing?.let { target ->
-        ShadowConfirmation("删除独立方案？", "恢复默认", "取消", { removing = null }, {
-            store.remove(target)
-            removing = null
-        }, "$target 将改用默认方案，LSPosed 作用域不会改变。")
+    if (sorting) ShadowSheet("应用排序", "关闭", { sorting = false }) {
+        ShadowOptionGroup(listOf("作用域与独立方案优先", "按应用名称", "按应用包名"), sort, {
+            sort = it
+            sorting = false
+        })
     }
+    if (adding) {
+        var pkg by rememberSaveable { mutableStateOf("") }
+        ShadowSheet("输入应用包名", "关闭", { adding = false }) {
+            Column(Modifier.padding(horizontal = 16.dp).imePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Input("应用包名", pkg, hint = "com.example.app") { pkg = it.trim() }
+                val valid = Targets.allowed(pkg)
+                if (!valid && pkg.isNotEmpty()) Note("请输入完整包名。系统关键进程和模块自身不可用。", warn = true)
+                else Note("添加方案不会变更 LSPosed 作用域。")
+                ShadowButton("查看应用", Modifier.fillMaxWidth(), primary = true, enabled = valid) {
+                    adding = false
+                    detail = pkg
+                }
+            }
+        }
+    }
+    if (!picking && !resetting) detail?.let { pkg ->
+        val own = settings.apps[pkg]
+        val profile = settings.profile(pkg)
+        ShadowSheet(apps.label(pkg), "关闭", { detail = null }) {
+            ShadowRow(pkg, subtitle = framework.description(pkg), leading = { AppIcon(pkg) })
+            ShadowDivider()
+            val source = if (own == null) "跟随默认" else "独立方案"
+            ShadowRow("$source，${settings.templateName(profile)}", subtitle = profile.strategy.summary())
+            ShadowRow("查看访问记录", onClick = { detail = null; history(pkg) },
+                leading = { Badge(Symbol.Pulse) }, trailing = { Glyph(Symbol.Next, Shadow.colors.muted, 17.dp) })
+            Column(Modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                ShadowButton(if (own == null) "复制默认方案并编辑" else "编辑独立方案", Modifier.fillMaxWidth(),
+                    primary = true) { edit(pkg) }
+                ShadowButton("套用模板", Modifier.fillMaxWidth()) { picking = true }
+                if (own != null) ShadowButton("恢复默认方案", Modifier.fillMaxWidth()) { resetting = true }
+            }
+        }
+    }
+    if (picking && recipients.isNotEmpty()) StrategyPicker(store, recipients, { picking = false }) { finish() }
+    if (resetting) ShadowConfirmation("恢复默认方案？", "恢复", "取消", { resetting = false }, {
+        store.reset(removable)
+        finish()
+    }, "删除 ${removable.size} 个独立方案及其预设资料，改为跟随默认方案。保留访问记录和作用域。")
 }
