@@ -16,7 +16,7 @@ data class Strategy(val rules: Set<Rule>, val privacy: Privacy) {
     companion object {
         const val MAX_TEMPLATES = 32
         fun validName(name: String) = name.length in 1..24 && name == name.trim() &&
-            name.none { it.isISOControl() || it == '\u00B7' } && name !in presets && name != "自定义" && name != "复制默认策略"
+            name.none { it.isISOControl() || it.code == 0x00B7 } && name !in presets && name != "自定义" && name != "复制默认策略"
 
         fun decode(raw: String?): Strategy? {
             if (raw == null || raw.length > 2048) return null

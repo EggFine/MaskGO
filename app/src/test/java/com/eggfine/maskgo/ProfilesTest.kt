@@ -20,6 +20,11 @@ class ProfilesTest {
         }
     }
 
+    @Test fun templateNamesRejectMiddleDots() {
+        assertTrue(Strategy.validName("工作出行"))
+        assertFalse(Strategy.validName("工作" + 183.toChar() + "出行"))
+    }
+
     @Test fun catalogCoversOriginalGroups() {
         assertEquals(listOf(9, 7, 3, 4, 4, 3, 6, 5), Group.entries.map { Rule.byGroup.getValue(it).size })
         assertEquals(41, Rule.all.size)
