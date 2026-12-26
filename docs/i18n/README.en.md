@@ -7,14 +7,14 @@
 
 [简体中文](../../README.md) &ensp; **English**
 
-<a href="https://github.com/EggFine/MaskGO/commits/main/"><img src="../images/maskgo.svg" alt="MaskGO Canary 0.2.1"></a>
+<a href="https://github.com/EggFine/MaskGO/releases/tag/v0.2.1-canary"><img src="../images/maskgo.svg" alt="MaskGO Canary 0.2.1"></a>
 <img src="../images/android.svg" alt="Android 13+">
 <a href="https://github.com/libxposed/api"><img src="../images/api.svg" alt="libxposed API 102"></a>
 <a href="https://github.com/EggFine/shadow-ui"><img src="../images/shadow.svg" alt="shadow-ui 0.5.0"></a>
 
 MaskGO is an LSPosed module for Android. Choose what each app can read about your location, phone number, carrier, language and time zone. Review access counts on your device.
 
-**[Get started](#get-started)** &emsp; [Features](#features) &emsp; [FAQ](#faq) &emsp; [Build from source](#build-from-source) &emsp; [Feedback](https://github.com/EggFine/MaskGO/issues/new/choose) &emsp; [Sponsor](../support.md)
+**[Download](https://github.com/EggFine/MaskGO/releases)** &emsp; [Get started](#get-started) &emsp; [Features](#features) &emsp; [FAQ](#faq) &emsp; [Build from source](#build-from-source) &emsp; [Feedback](https://github.com/EggFine/MaskGO/issues/new/choose) &emsp; [Sponsor](../support.md)
 
 </div>
 
@@ -61,9 +61,9 @@ For permission-protected number and last-location requests, Android's denials an
 
 ## Get started
 
-You need **Android 13 or later** and **LSPosed with libxposed API 102** and [remote preferences](https://github.com/libxposed/service). This Canary version is available as source. [Build the APK](#build-from-source) before following the steps below.
+You need **Android 13 or later** and **LSPosed with libxposed API 102** and [remote preferences](https://github.com/libxposed/service). Canary builds are previews. Back up any existing profiles before installing.
 
-1. Install MaskGO and enable it in LSPosed. The scope starts empty. Select only the apps you want to manage.
+1. Install the signed APK from [GitHub Releases](https://github.com/EggFine/MaskGO/releases) or the [LSPosed module repository](https://github.com/Xposed-Modules-Repo/com.eggfine.maskgo/releases), then enable MaskGO in LSPosed. The scope starts empty. Select only the apps you want to manage.
 2. Open **设置** (Settings) to check the framework connection. Start with an independent profile for one app.
 3. Pick a policy and enable the rules you need. Changes save automatically. After **已同步** (Synced) appears, force stop the target app and reopen it.
 

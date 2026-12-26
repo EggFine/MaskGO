@@ -7,14 +7,14 @@
 
 **简体中文** &ensp; [English](docs/i18n/README.en.md)
 
-<a href="https://github.com/EggFine/MaskGO/commits/main/"><img src="docs/images/maskgo.svg" alt="MaskGO Canary 0.2.1"></a>
+<a href="https://github.com/EggFine/MaskGO/releases/tag/v0.2.1-canary"><img src="docs/images/maskgo.svg" alt="MaskGO Canary 0.2.1"></a>
 <img src="docs/images/android.svg" alt="Android 13+">
 <a href="https://github.com/libxposed/api"><img src="docs/images/api.svg" alt="libxposed API 102"></a>
 <a href="https://github.com/EggFine/shadow-ui"><img src="docs/images/shadow.svg" alt="shadow-ui 0.5.0"></a>
 
 MaskGO 是一款 LSPosed 隐私保护模块。为每个应用单独设置位置、号码、运营商、语言和时区，在本机查看它读取了哪些信息。
 
-**[快速开始](#快速开始)** &emsp; [功能](#功能) &emsp; [常见问题](#常见问题) &emsp; [从源码构建](#从源码构建) &emsp; [反馈](https://github.com/EggFine/MaskGO/issues/new/choose) &emsp; [赞助](docs/support.md)
+**[下载](https://github.com/EggFine/MaskGO/releases)** &emsp; [快速开始](#快速开始) &emsp; [功能](#功能) &emsp; [常见问题](#常见问题) &emsp; [从源码构建](#从源码构建) &emsp; [反馈](https://github.com/EggFine/MaskGO/issues/new/choose) &emsp; [赞助](docs/support.md)
 
 </div>
 
@@ -61,9 +61,9 @@ MaskGO 是一款 LSPosed 隐私保护模块。为每个应用单独设置位置�
 
 ## 快速开始
 
-需要 **Android 13 及以上**，以及支持 **libxposed API 102** 和[远程偏好设置](https://github.com/libxposed/service)的 **LSPosed**。当前 Canary 版本提供源码，可按[构建说明](#从源码构建)生成 APK。
+需要 **Android 13 及以上**，以及支持 **libxposed API 102** 和[远程偏好设置](https://github.com/libxposed/service)的 **LSPosed**。Canary 是预览版，建议在安装前导出已有方案。
 
-1. 安装 MaskGO，在 LSPosed 中启用模块，只勾选需要管理的应用。默认作用域为空。
+1. 从 [GitHub Releases](https://github.com/EggFine/MaskGO/releases) 或 [LSPosed 模块仓库](https://github.com/Xposed-Modules-Repo/com.eggfine.maskgo/releases) 下载并安装签名 APK。在 LSPosed 中启用 MaskGO，只勾选需要管理的应用。默认作用域为空。
 2. 打开 MaskGO，在 **设置** 页检查框架连接。首次使用时，建议先给一个应用建立独立方案。
 3. 选择策略和规则。有效修改会自动保存。看到 **已同步** 后，强行停止并重新打开目标应用。
 
@@ -112,7 +112,7 @@ cd MaskGO
 ./gradlew :app:assembleDebug :app:testDebugUnitTest :shadow-ui:testDebugUnitTest
 ```
 
-调试包位于 `app/build/outputs/apk/debug/app-debug.apk`。如果克隆时遗漏子模块，运行 `git submodule update --init --recursive`。自行构建的调试包无法直接覆盖不同签名的版本。
+调试包位于 `app/build/outputs/apk/debug/app-debug.apk`。如果克隆时遗漏子模块，运行 `git submodule update --init --recursive`。自行构建的调试包无法直接覆盖不同签名的版本。维护者可参考[发布与同步流程](docs/releasing.md)。
 
 <details>
 <summary><b>组件库与验证</b></summary>
