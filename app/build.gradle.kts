@@ -9,8 +9,8 @@ android {
         applicationId = "com.eggfine.maskgo"
         minSdk = 33
         targetSdk = 37
-        versionCode = 3
-        versionName = "Canary 0.2.0"
+        versionCode = 4
+        versionName = "Canary 0.2.1"
         testInstrumentationRunner = "com.eggfine.maskgo.test.MaskChecks"
     }
     compileSdk {

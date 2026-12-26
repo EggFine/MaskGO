@@ -7,14 +7,14 @@
 
 [简体中文](../../README.md) &ensp; **English**
 
-<a href="https://github.com/EggFine/MaskGO/tree/v0.2.0-canary"><img src="../images/maskgo.svg" alt="MaskGO Canary 0.2.0"></a>
+<a href="https://github.com/EggFine/MaskGO/commits/main/"><img src="../images/maskgo.svg" alt="MaskGO Canary 0.2.1"></a>
 <img src="../images/android.svg" alt="Android 13+">
 <a href="https://github.com/libxposed/api"><img src="../images/api.svg" alt="libxposed API 102"></a>
 <a href="https://github.com/EggFine/shadow-ui"><img src="../images/shadow.svg" alt="shadow-ui 0.5.0"></a>
 
 MaskGO is an LSPosed module for Android. Choose what each app can read about your location, phone number, carrier, language and time zone. Review access counts on your device.
 
-**[Get started](#get-started)** &emsp; [Features](#features) &emsp; [FAQ](#faq) &emsp; [Build from source](#build-from-source) &emsp; [Feedback](https://github.com/EggFine/MaskGO/issues/new/choose)
+**[Get started](#get-started)** &emsp; [Features](#features) &emsp; [FAQ](#faq) &emsp; [Build from source](#build-from-source) &emsp; [Feedback](https://github.com/EggFine/MaskGO/issues/new/choose) &emsp; [Sponsor](../support.md)
 
 </div>
 
@@ -122,6 +122,12 @@ The build uses the pinned [shadow-ui submodule](../../vendor/shadow-ui) by defau
 We tested the 41 rules individually with a dedicated test app on Android 17 and LSPosed 2.2.3. The [build workflow](../../.github/workflows/build.yml) runs unit tests, Android Lint and APK checks.
 
 </details>
+
+## About and support
+
+Open **设置 → 关于 MaskGO** (Settings → About MaskGO) to check the version, see project credits or report a bug. **赞助 MaskGO** opens the support panel for WeChat Pay, Alipay and USDT via Binance Pay.
+
+[View sponsorship options](../support.md#support-maskgo). Sponsorship is optional. All features are free.
 
 ## Feedback and credits
 

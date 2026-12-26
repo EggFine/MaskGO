@@ -11,7 +11,7 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-fun SettingsPage(store: MaskApplication, go: (Int) -> Unit) {
+fun SettingsPage(store: MaskApplication, go: (Int) -> Unit, onAbout: () -> Unit) {
     val framework = store.framework
     val status = when (framework.status) {
         Connection.LOCAL -> "尚未连接框架。请在 LSPosed 中启用 MaskGO、勾选目标应用，再重新打开本页。"
@@ -20,7 +20,7 @@ fun SettingsPage(store: MaskApplication, go: (Int) -> Unit) {
         Connection.UNSUPPORTED -> "需要支持远程配置的 libxposed API 102 或更高版本。"
         Connection.SYNCED -> "配置已写入框架。对运行中的应用，请强行停止后重新打开。"
     }
-    ShadowPageHeader("设置", actions = { ShadowChip(BuildConfig.VERSION_NAME) })
+    ShadowPageHeader("设置", actions = { ShadowChip("关于 MaskGO", emphasized = true, onClick = onAbout) })
     ShadowCard {
         ShadowSwitchRow("启用隐私保护", store.settings.enabled, store::enable,
             subtitle = "全局控制默认方案和所有独立方案", leading = { Badge(Symbol.Tune) })
@@ -51,5 +51,4 @@ fun SettingsPage(store: MaskApplication, go: (Int) -> Unit) {
         ShadowDivider()
         ShadowRow("数据与权限", subtitle = "方案通过框架同步，访问统计仅在本机保存，不写入备份。不申请定位、电话或联网权限。随机号码只作示例，请勿用于实际联系。")
     }
-    Note("界面使用 shadow-ui 0.5.0，离线地图来自 Natural Earth。", Modifier.padding(horizontal = 5.dp))
 }

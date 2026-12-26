@@ -45,6 +45,11 @@ enum class Symbol(val path: String) {
     Trash("M3 6 H21 M9 6 V3 H15 V6 M5 6 L6 21 H18 L19 6 M10 10 V17 M14 10 V17"),
     Pulse("M2 13 H6 L9 4 L14 20 L17 11 H22"),
     Shield("M12 2 Q16 5 21 5 V11 Q21 18 12 22 Q3 18 3 11 V5 Q8 5 12 2 Z M8 12 L11 15 L16 9"),
+    Back("M15 5 L8 12 L15 19"),
+    External("M7 17 L18 6 M7 6 H18 V17"),
+    Heart("M12 21 L3.7 12.5 C-2 5.8 6 0 12 6 C18 0 26 5.8 20.3 12.5 Z"),
+    Message("M5 4 H19 Q22 4 22 7 V15 Q22 18 19 18 H10 L5 22 V18 Q2 18 2 15 V7 Q2 4 5 4 Z M7 9 H17 M7 13 H13"),
+    User("M16 8 A4 4 0 1 1 8 8 A4 4 0 1 1 16 8 M4 21 C4 13 20 13 20 21"),
     Check("M3 12 L9 18 L21 5"),
 }
 

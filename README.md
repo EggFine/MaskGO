@@ -7,14 +7,14 @@
 
 **简体中文** &ensp; [English](docs/i18n/README.en.md)
 
-<a href="https://github.com/EggFine/MaskGO/tree/v0.2.0-canary"><img src="docs/images/maskgo.svg" alt="MaskGO Canary 0.2.0"></a>
+<a href="https://github.com/EggFine/MaskGO/commits/main/"><img src="docs/images/maskgo.svg" alt="MaskGO Canary 0.2.1"></a>
 <img src="docs/images/android.svg" alt="Android 13+">
 <a href="https://github.com/libxposed/api"><img src="docs/images/api.svg" alt="libxposed API 102"></a>
 <a href="https://github.com/EggFine/shadow-ui"><img src="docs/images/shadow.svg" alt="shadow-ui 0.5.0"></a>
 
 MaskGO 是一款 LSPosed 隐私保护模块。为每个应用单独设置位置、号码、运营商、语言和时区，在本机查看它读取了哪些信息。
 
-**[快速开始](#快速开始)** &emsp; [功能](#功能) &emsp; [常见问题](#常见问题) &emsp; [从源码构建](#从源码构建) &emsp; [反馈](https://github.com/EggFine/MaskGO/issues/new/choose)
+**[快速开始](#快速开始)** &emsp; [功能](#功能) &emsp; [常见问题](#常见问题) &emsp; [从源码构建](#从源码构建) &emsp; [反馈](https://github.com/EggFine/MaskGO/issues/new/choose) &emsp; [赞助](docs/support.md)
 
 </div>
 
@@ -122,6 +122,12 @@ cd MaskGO
 在 Android 17 和 LSPosed 2.2.3 上，专用测试应用完成了 41 项逐项对照。详见[测试方法和限制](docs/testing.md)。[构建工作流](.github/workflows/build.yml)检查单元测试、Lint 和 APK 内容。
 
 </details>
+
+## 关于与赞助
+
+在 **设置 → 关于 MaskGO** 里可以查看版本、开发者和组件信息，也可以直接提交问题。选择 **赞助 MaskGO**，即可通过微信支付、支付宝或币安支付 USDT 支持项目。
+
+[查看赞助方式](docs/support.md)　赞助完全自愿，所有功能均可免费使用。
 
 ## 反馈与致谢
 

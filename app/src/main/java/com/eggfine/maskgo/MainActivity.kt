@@ -65,36 +65,46 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun MaskScreen(store: MaskApplication) {
     var current by rememberSaveable { mutableIntStateOf(0) }
+    var about by rememberSaveable { mutableStateOf(false) }
     val focus = LocalFocusManager.current
     val state = rememberSaveableStateHolder()
     val go: (Int) -> Unit = { focus.clearFocus(); current = it }
-    BackHandler(current != 0) { go(0) }
+    BackHandler(about || current != 0) {
+        if (about) about = false else go(0)
+    }
     val icons = listOf(Symbol.Globe, Symbol.Tune, Symbol.Apps, Symbol.Pulse, Symbol.Settings)
     Box(Modifier.fillMaxSize().background(Shadow.colors.canvas).safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
-        ShadowNavigation(
-            labels = listOf("方案", "规则", "应用", "审计", "设置"), selectedIndex = current,
-            onSelected = go, modifier = Modifier.widthIn(max = 620.dp),
-            icon = { index, active ->
-                Glyph(icons[index], if (active) Shadow.colors.accent else Shadow.colors.muted, 23.dp)
-            },
-        ) { bottom ->
-            ShadowPage(current) { page ->
-                state.SaveableStateProvider(page) {
-                    Column(
-                        Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                            .padding(horizontal = ShadowDimensions.pageInset).padding(top = 10.dp, bottom = bottom + 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp),
-                    ) {
-                        when (page) {
-                            0 -> ProfilePage(store, go)
-                            1 -> RulePage(store, go)
-                            2 -> AppPage(store, go)
-                            3 -> AuditPage(store, go)
-                            else -> SettingsPage(store, go)
+        ShadowTransition(
+            showDetail = about,
+            modifier = Modifier.widthIn(max = 620.dp),
+            main = {
+                ShadowNavigation(
+                    labels = listOf("方案", "规则", "应用", "审计", "设置"), selectedIndex = current,
+                    onSelected = go,
+                    icon = { index, active ->
+                        Glyph(icons[index], if (active) Shadow.colors.accent else Shadow.colors.muted, 23.dp)
+                    },
+                ) { bottom ->
+                    ShadowPage(current) { page ->
+                        state.SaveableStateProvider(page) {
+                            Column(
+                                Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                                    .padding(horizontal = ShadowDimensions.pageInset).padding(top = 10.dp, bottom = bottom + 24.dp),
+                                verticalArrangement = Arrangement.spacedBy(14.dp),
+                            ) {
+                                when (page) {
+                                    0 -> ProfilePage(store, go)
+                                    1 -> RulePage(store, go)
+                                    2 -> AppPage(store, go)
+                                    3 -> AuditPage(store, go)
+                                    else -> SettingsPage(store, go) { focus.clearFocus(); about = true }
+                                }
+                            }
                         }
                     }
                 }
-            }
-        }
+            },
+            detail = { AboutPage { about = false } },
+        )
     }
 }
