@@ -7,30 +7,42 @@
 
 [简体中文](../../README.md) &ensp; **English**
 
-<a href="https://github.com/EggFine/MaskGO/releases/tag/v0.2.1-canary"><img src="../images/maskgo.svg" alt="MaskGO Canary 0.2.1"></a>
+<a href="https://github.com/EggFine/MaskGO/releases/tag/v0.3.0-canary"><img src="../images/maskgo.svg" alt="MaskGO Canary 0.3.0"></a>
 <img src="../images/android.svg" alt="Android 13+">
 <a href="https://github.com/libxposed/api"><img src="../images/api.svg" alt="libxposed API 102"></a>
-<a href="https://github.com/EggFine/shadow-ui"><img src="../images/shadow.svg" alt="shadow-ui 0.5.0"></a>
+<a href="https://github.com/EggFine/shadow-ui"><img src="../images/shadow.svg" alt="shadow-ui 0.6.0"></a>
 
-MaskGO is an LSPosed module for Android. Choose what each app can read about your location, phone number, carrier, language and time zone. Review access counts on your device.
+MaskGO is an LSPosed module for Android. See which APIs each app calls, then choose how it reads location, phone number, carrier, language and time zone.
 
-**[Download](https://github.com/EggFine/MaskGO/releases)** &emsp; [Get started](#get-started) &emsp; [Features](#features) &emsp; [FAQ](#faq) &emsp; [Build from source](#build-from-source) &emsp; [Feedback](https://github.com/EggFine/MaskGO/issues/new/choose) &emsp; [Sponsor](../support.md)
+**[Download APK](https://github.com/EggFine/MaskGO/releases/download/v0.3.0-canary/MaskGO-Canary-0.3.0.apk)** &emsp; [Release notes](https://github.com/EggFine/MaskGO/releases/tag/v0.3.0-canary) &emsp; [Get started](#get-started) &emsp; [Features](#features) &emsp; [FAQ](#faq) &emsp; [Build](#build-from-source) &emsp; [Feedback](https://github.com/EggFine/MaskGO/issues/new/choose) &emsp; [Sponsor](../support.md)
 
 </div>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/app-en-dark.webp">
-  <img src="../images/app-en-light.webp" alt="Offline location picker, privacy rules and the hourly access chart" width="100%">
+  <img src="../images/app-en-light.webp" alt="MaskGO dashboard, app management and policy categories" width="100%">
 </picture>
 
-<sub>The current app interface is in Simplified Chinese. These emulator screenshots use sample apps, phone numbers and activity counts.</sub>
+<sub>Canary 0.3.0 running on an emulator with example settings. The interface is in Simplified Chinese.</sub>
 
 ## Features
 
-- **App profiles** Give an app its own settings or let it use the default profile. Only apps selected in LSPosed are affected.
-- **Location** Pick one of 20 regional presets or 34 cities, enter coordinates or tap the offline map. Keep the current phone number and coordinates when switching regions if you prefer.
-- **Rules** Search by name, method or system property. Bulk actions apply to the filtered list. Android 14 and later support 41 rules in eight groups. Android 13 supports 40.
-- **Access history** Review activity over the last 24 hours or seven days. Filter by package name, turn off recording per profile or clear one app's history.
+- **Home** Check framework sync, scope and today’s access counts. Open a recent app to see its history, or pause all policies and logging.
+- **Apps** Find apps by name or package, filter by scope or profile, and apply a template to several apps at once. Only apps selected in LSPosed are affected.
+- **Policies** Start with six data categories. Under **策略 → 高级规则** (Advanced rules), search by method or system property and switch individual rules on or off. Android 14 and later support 41 rules across eight groups. Android 13 supports 40.
+- **Audit** Review calls, outcomes and last access times for the past 24 hours or seven days. Clear individual app histories on your device.
+- **Settings** Inspect the connection, choose a theme and back up or restore profiles and templates.
+
+### Choose a starting point
+
+| Template | Effect |
+| :--- | :--- |
+| 仅审计 (Audit only) | Counts calls while preserving original results and exceptions |
+| 基础保护 (Basic) | Returns empty phone and carrier strings and zero for numeric carrier fields |
+| 位置保护 (Location) | Rounds coordinates to a roughly 5 km grid and hides altitude, speed and bearing |
+| 严格保护 (Strict) | Denies line, subscription phone and last-location requests, clears carrier information and hides motion data |
+
+Use **策略 → 另存为模板** to save your own policy. Applying a template replaces the selected rules and audit settings while preserving each profile’s phone number, coordinates and regional data. Tap **撤销** to undo the action before the next edit.
 
 ### What can an app read?
 
@@ -42,33 +54,33 @@ MaskGO is an LSPosed module for Android. Choose what each app can read about you
 | Language and time zone | Use the regional defaults or enter a language tag and time zone individually |
 | Altitude and motion | Hide altitude, mean sea level altitude, speed, bearing and their accuracy readings |
 
-For permission-protected number and last-location requests, Android's denials and missing data are preserved. Grid sizes are approximate. East–west distances vary with latitude.
+Under **策略 → 地区与预设资料**, pick from 20 regions and 34 cities, use the offline map or enter coordinates. For permission-protected number and last-location requests, Android's denials and missing data are preserved. Grid sizes are approximate. East–west distances vary with latitude.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../images/more-en-dark.webp">
-  <img src="../images/more-en-light.webp" alt="App-specific profiles, the 5 km location option and per-rule access details" width="100%">
+  <img src="../images/more-en-light.webp" alt="Templates, location precision and advanced rules" width="100%">
 </picture>
 
 ### Give a weather app approximate location
 
-1. Select the weather app in MaskGO's LSPosed scope.
-2. In **应用** (Apps), select the app to create an independent copy of the default profile.
-3. Open **方案 → 隐私策略 → 位置** and select **降低精度** (Reduce precision), then choose **5 公里**.
-4. In **规则** (Rules), turn off all rules and enable just the location group. Once the framework has received the changes, force stop and reopen the weather app.
+1. Add the weather app to MaskGO’s scope in LSPosed. Find it by name in **应用** (Apps).
+2. Tap **套用模板 → 位置保护** and confirm. This creates an independent profile and also hides motion data.
+3. Under **编辑独立方案 → 位置**, choose a 1, 5 or 10 km grid. To keep motion data, choose **海拔与运动 → 原样返回**.
+4. When **已同步** appears, force stop and reopen the weather app. To review calls, select it in MaskGO and tap **查看访问记录**.
 
 > [!TIP]
-> To review calls to selected APIs, search for the package name in **审计** (Access history). Removing a custom profile restores the default settings for that app.
+> Apply the **仅审计** template to observe all supported rules. To observe only the rules already selected, turn on the **仅审计** switch in the current profile. Both options let the app receive original results.
 
 ## Get started
 
 You need **Android 13 or later** and **LSPosed with libxposed API 102** and [remote preferences](https://github.com/libxposed/service). Canary builds are previews. Back up any existing profiles before installing.
 
-1. Install the signed APK from [GitHub Releases](https://github.com/EggFine/MaskGO/releases) or the [LSPosed module repository](https://github.com/Xposed-Modules-Repo/com.eggfine.maskgo/releases), then enable MaskGO in LSPosed. The scope starts empty. Select only the apps you want to manage.
-2. Open **设置** (Settings) to check the framework connection. Start with an independent profile for one app.
-3. Pick a policy and enable the rules you need. Changes save automatically. After **已同步** (Synced) appears, force stop the target app and reopen it.
+1. Install the signed APK from [GitHub Releases](https://github.com/EggFine/MaskGO/releases/tag/v0.3.0-canary) or the [LSPosed module repository](https://github.com/Xposed-Modules-Repo/com.eggfine.maskgo/releases/tag/5-Canary_0.3.0). A matching signature lets you update 0.2.1 in place.
+2. Enable MaskGO in LSPosed. Scope starts empty. Select the apps you want to manage and check the connection on the MaskGO home screen.
+3. In **应用**, select an app and apply a template or edit its profile. Apps without independent profiles follow the default. Once **已同步** (Synced) appears, force stop and reopen the affected apps.
 
 > [!IMPORTANT]
-> All available rules start enabled in a new profile. Navigation, ride-hailing and fitness apps may depend on accurate location or speed. Denying a request can cause apps that do not handle permission errors to exit.
+> Interfaces outside the template return their original results. Navigation, ride-hailing and fitness apps may depend on precise location. Denying requests can cause apps that do not handle permission errors to exit.
 
 ## FAQ
 
@@ -84,7 +96,7 @@ You need **Android 13 or later** and **LSPosed with libxposed API 102** and [rem
 
 The log keeps only the package name, rule, outcome, count and most recent access time. It retains up to 168 hourly buckets. Background restrictions or an early process exit can delay or drop records. MaskGO does not request Internet, location or phone permissions.
 
-A manual backup excludes audit history but contains the configured phone numbers, coordinates and package names in plain text. Keep backups out of public issues.
+Backups include profiles and custom templates, with phone numbers, coordinates and package names in plain text. They exclude audit history, the master switch and LSPosed scope. Keep backups out of public issues.
 
 </details>
 
@@ -98,7 +110,7 @@ MaskGO changes selected Android API results within scoped apps. Your actual SIM,
 <details>
 <summary><b>How do I restore normal behavior?</b></summary>
 
-Remove the app from MaskGO's scope in LSPosed and restart it. To pause every profile, turn off **设置 → 启用隐私保护**, wait for sync and restart the affected apps.
+Remove the app from MaskGO's scope in LSPosed and restart it. To pause every profile, turn off **设置 → 启用策略与审计**, wait for sync and restart the affected apps.
 
 </details>
 
@@ -117,9 +129,9 @@ The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`. If you skipped 
 <details>
 <summary><b>Components and verification</b></summary>
 
-The build uses the pinned [shadow-ui submodule](../../vendor/shadow-ui) by default. To work with a sibling checkout, pass `-PshadowUiPath=../shadow-ui`. The [module entry](../../app/src/main/java/com/eggfine/maskgo/hook/MaskModule.kt) uses [libxposed](https://github.com/libxposed/api).
+The build uses the [shadow-ui submodule](../../vendor/shadow-ui) pinned to [0.6.0](https://github.com/EggFine/shadow-ui/commit/ccb1a2b07e77b0c65e58030dd8915a5a070a1ccd) by default. To work with a sibling checkout, pass `-PshadowUiPath=../shadow-ui`. The [module entry](../../app/src/main/java/com/eggfine/maskgo/hook/MaskModule.kt) uses [libxposed](https://github.com/libxposed/api).
 
-We tested the 41 rules individually with a dedicated test app on Android 17 and LSPosed 2.2.3. The [build workflow](../../.github/workflows/build.yml) runs unit tests, Android Lint and APK checks.
+The [41-rule device report](../testing.md) covers Canary 0.2.0 on Android 17 with LSPosed 2.2.3. We did not repeat that device run for 0.3.0. The [build workflow](../../.github/workflows/build.yml) runs unit tests, Android Lint and APK checks.
 
 </details>
 

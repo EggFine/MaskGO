@@ -18,7 +18,7 @@ def metadata():
     # Only public module metadata belongs in the LSPosed repository.
     files = {
         "README.md": Path("docs/modules-repo.md").read_text(encoding="utf-8"),
-        "SUMMARY": "为不同应用单独设置位置、号码、运营商、语言和时区，支持本地访问审计。\n",
+        "SUMMARY": "按应用管理位置、号码、运营商、语言和时区，支持仅审计、批量策略模板与本地访问记录。\n",
         "SOURCE_URL": SOURCE + "\n",
     }
     for name, content in files.items():

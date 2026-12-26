@@ -1,9 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="156" height="20" role="img" aria-label="MaskGO Canary 0.2.1">
-  <title>MaskGO Canary 0.2.1</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="156" height="20" role="img" aria-label="MaskGO Canary 0.3.0">
+  <title>MaskGO Canary 0.3.0</title>
   <path fill="#10313c" d="M0 0h60v20H0z"/>
   <path fill="#006d65" d="M60 0h96v20H60z"/>
   <g fill="#fff" text-anchor="middle" font-family="Verdana,DejaVu Sans,sans-serif" font-size="11">
     <text x="30" y="14">MaskGO</text>
-    <text x="108" y="14">Canary 0.2.1</text>
+    <text x="108" y="14">Canary 0.3.0</text>
   </g>
 </svg>
